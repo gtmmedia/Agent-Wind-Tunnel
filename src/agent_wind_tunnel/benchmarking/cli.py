@@ -1,25 +1,15 @@
 """Command-line entry point for isolated, reproducible benchmarks."""
 
 import argparse
-import hashlib
 import json
-import os
-from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
-from pydantic import TypeAdapter
-
-from ..agents.contracts import Agent, AgentTurn
-from ..agents.improved import ImprovedLLMAgent
-from ..agents.llm import HTTPChatProvider, LLMToolAgent
-from ..agents.mock import MockAgent
-from ..agents.scripted import ScriptedAgent
 from ..evaluation.models import TokenPricing
 from ..scenarios import DatasetSplit, Scenario, load_scenarios
 from ..scenarios.audit import OverlapKind, SplitAudit, audit_splits
+from .agent_config import agent_configuration
 from .orchestrate import (
     agent_version,
     execute,
@@ -28,13 +18,12 @@ from .orchestrate import (
     save_run,
     write_atomic,
 )
-from .records import AgentName, BenchmarkRun, ContaminationNote, ModelConfig
+from .records import AgentName, BenchmarkRun, ContaminationNote
 from .report import build_report, export_csv
 from .runner import RunLimits
 
 _DEVELOPMENT = Path("scenarios/development")
 _GENERALIZATION = Path("scenarios/generalization")
-_MOCK_PLANS = TypeAdapter(dict[str, tuple[AgentTurn, ...]])
 
 
 def _split(value: str) -> DatasetSplit:
@@ -79,43 +68,6 @@ def _load(args: argparse.Namespace) -> tuple[tuple[Scenario, ...], SplitAudit | 
     return scenarios, audit
 
 
-def _agent(
-    name: AgentName,
-    args: argparse.Namespace,
-) -> tuple[Callable[[Scenario, int], Agent], ModelConfig | None, str | None]:
-    if name == AgentName.SCRIPTED:
-        return (lambda scenario, seed: ScriptedAgent()), None, None
-    if name == AgentName.MOCK:
-        if args.split == DatasetSplit.HELD_OUT and args.mock_plan is None:
-            raise ValueError("A held-out mock run requires an explicit --mock-plan")
-        path = args.mock_plan or Path("scenarios/mock-plans.json")
-        raw = path.read_bytes()
-        plans = _MOCK_PLANS.validate_json(raw)
-
-        def replay(scenario: Scenario, seed: int) -> Agent:
-            return MockAgent(plans[scenario.scenario_id])
-
-        return replay, None, hashlib.sha256(raw).hexdigest()
-
-    # Validate live configuration before reserving a run or connecting.
-    HTTPChatProvider.from_environment()
-    url = urlsplit(os.environ["AWT_LLM_ENDPOINT"])
-    model = ModelConfig(
-        model=os.environ["AWT_LLM_MODEL"],
-        endpoint=urlunsplit((url.scheme, url.netloc, url.path, "", "")),
-    )
-
-    def from_provider(scenario: Scenario, seed: int) -> Agent:
-        provider = HTTPChatProvider.from_environment()
-        return (
-            LLMToolAgent(provider)
-            if name == AgentName.BASIC
-            else ImprovedLLMAgent(provider)
-        )
-
-    return from_provider, model, None
-
-
 def _exports(run: BenchmarkRun, directory: Path) -> None:
     write_atomic(
         directory / "report.json", build_report(run).model_dump_json(indent=2) + "\n"
@@ -130,7 +82,7 @@ def _run(
     scenarios: tuple[Scenario, ...],
     audit: SplitAudit | None,
 ) -> BenchmarkRun:
-    create, model, plan = _agent(name, args)
+    create, model, plan = agent_configuration(name, args.split, args.mock_plan)
     pricing = None
     if args.input_rate is not None or args.output_rate is not None:
         if args.input_rate is None or args.output_rate is None:

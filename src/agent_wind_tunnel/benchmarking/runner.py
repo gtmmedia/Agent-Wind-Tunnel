@@ -24,6 +24,7 @@ from ..environment.models import Record
 from ..evaluation.models import AgentTrace, EvaluationReport, RunMetadata, TokenPricing
 from ..scenarios import Scenario, open_scenario
 from ..scenarios.runtime import ScenarioRun
+from .state_summary import StateComparison, summarize_state
 
 PositiveInt = Annotated[int, Field(strict=True, gt=0)]
 
@@ -51,6 +52,7 @@ class AgentRunResult(Record):
     trace: AgentTrace
     metadata: RunMetadata
     evaluation: EvaluationReport
+    state: StateComparison | None = None
 
 
 def _decide(agent: Agent, context: AgentContext, timeout_seconds: float) -> AgentTurn:
@@ -172,4 +174,7 @@ def run_agent(
             trace=trace,
             metadata=metadata,
             evaluation=run.grade(response, metadata),
+            state=summarize_state(
+                run.initial_snapshot, run.world.simulation.snapshot()
+            ),
         )

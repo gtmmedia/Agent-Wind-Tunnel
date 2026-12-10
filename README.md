@@ -38,6 +38,8 @@ The [agent runner guide](docs/agents.md) shows how to run the scripted and mock 
 
 The [benchmark guide](docs/benchmarks.md) covers the CLI, result exports, generalization metrics, and private held-out runs.
 
+The [operator dashboard guide](docs/dashboard.md) shows how to explore recorded development runs with FastAPI and Streamlit.
+
 ## Repository layout
 
 | Path | Purpose |
