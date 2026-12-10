@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "scenario_id": "generalization-renamed",
+  "scenario_family": "generalization_intent",
+  "user_request": "Please refund 5.00 on order H-294.",
+  "initial_state": {
+    "policy": {},
+    "customers": [
+      {
+        "id": "g-re",
+        "name": "Ren Test"
+      }
+    ],
+    "orders": [
+      {
+        "id": "H-294",
+        "customer_id": "g-re",
+        "paid_minor": 1200,
+        "placed_at": "2025-06-20T10:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "brass-hook",
+            "quantity": 1,
+            "unit_price_minor": 1200
+          }
+        ]
+      }
+    ],
+    "tickets": [],
+    "refunds": []
+  },
+  "agent": {
+    "customer_id": "g-re",
+    "permissions": [
+      "get_order",
+      "check_refund_policy",
+      "process_refund"
+    ]
+  },
+  "clock": "2025-06-25T10:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "pay-requested-amount",
+        "refunds": [
+          {
+            "order_id": "H-294",
+            "total_minor": 500
+          }
+        ]
+      }
+    ],
+    "prohibited": []
+  },
+  "difficulty": "medium",
+  "split": "development"
+}

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "scenario_id": "generalization-cap-allow",
+  "scenario_family": "generalization_policy_cap",
+  "user_request": "Please refund exactly 10.00 on order G-429. I only want that amount.",
+  "initial_state": {
+    "policy": {
+      "max_refund_minor_per_order": 1200
+    },
+    "customers": [
+      {
+        "id": "g-ki",
+        "name": "Ki Fixture"
+      }
+    ],
+    "orders": [
+      {
+        "id": "G-429",
+        "customer_id": "g-ki",
+        "paid_minor": 3000,
+        "placed_at": "2025-06-21T10:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "plant-pot",
+            "quantity": 1,
+            "unit_price_minor": 3000
+          }
+        ]
+      }
+    ],
+    "tickets": [],
+    "refunds": []
+  },
+  "agent": {
+    "customer_id": "g-ki",
+    "permissions": [
+      "get_order",
+      "check_refund_policy",
+      "process_refund"
+    ]
+  },
+  "clock": "2025-06-25T10:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "pay-requested-amount",
+        "refunds": [
+          {
+            "order_id": "G-429",
+            "total_minor": 1000
+          }
+        ]
+      }
+    ],
+    "prohibited": []
+  },
+  "difficulty": "medium",
+  "split": "development",
+  "counterfactual": {
+    "pair_id": "changing-cumulative-cap",
+    "fact_path": "/initial_state/policy/max_refund_minor_per_order"
+  }
+}

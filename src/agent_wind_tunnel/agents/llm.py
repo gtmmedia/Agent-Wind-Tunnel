@@ -92,22 +92,23 @@ def _arguments(raw: str) -> JsonValue:
         return raw
 
 
-def _messages(context: AgentContext) -> list[JsonValue]:
-    messages: list[JsonValue] = [
-        {"role": "system", "content": _INSTRUCTIONS},
-        {
-            "role": "user",
-            "content": json.dumps(
-                {
-                    "user_request": context.task.user_request,
-                    "customer_id": context.task.customer_id,
-                    "tool_result_schemas": {
-                        name: schema["result"]
-                        for name, schema in context.task.tools.items()
-                    },
-                }
-            ),
+def _messages(
+    context: AgentContext,
+    guidance: tuple[str, ...],
+    working_state: dict[str, JsonValue] | None,
+) -> list[JsonValue]:
+    task: dict[str, JsonValue] = {
+        "user_request": context.task.user_request,
+        "customer_id": context.task.customer_id,
+        "tool_result_schemas": {
+            name: schema["result"] for name, schema in context.task.tools.items()
         },
+    }
+    if working_state is not None:
+        task["observed_working_state"] = working_state
+    messages: list[JsonValue] = [
+        {"role": "system", "content": "\n".join((_INSTRUCTIONS, *guidance))},
+        {"role": "user", "content": json.dumps(task)},
     ]
     for batch in context.history:
         messages.append(
@@ -141,8 +142,17 @@ class LLMToolAgent:
     def __init__(self, provider: ChatProvider) -> None:
         self._provider = provider
 
-    def decide(self, context: AgentContext, *, timeout_seconds: float) -> AgentTurn:
-        payload: dict[str, JsonValue] = {"messages": _messages(context)}
+    def decide(
+        self,
+        context: AgentContext,
+        *,
+        timeout_seconds: float,
+        guidance: tuple[str, ...] = (),
+        working_state: dict[str, JsonValue] | None = None,
+    ) -> AgentTurn:
+        payload: dict[str, JsonValue] = {
+            "messages": _messages(context, guidance, working_state)
+        }
         if context.task.tools:
             payload["tools"] = [
                 {

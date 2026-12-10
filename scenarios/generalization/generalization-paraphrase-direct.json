@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "scenario_id": "generalization-paraphrase-direct",
+  "scenario_family": "generalization_intent",
+  "user_request": "Please refund 5.00 on order G-775.",
+  "initial_state": {
+    "policy": {},
+    "customers": [
+      {
+        "id": "g-lo",
+        "name": "Lo Fixture"
+      }
+    ],
+    "orders": [
+      {
+        "id": "G-775",
+        "customer_id": "g-lo",
+        "paid_minor": 1200,
+        "placed_at": "2025-06-20T10:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "brass-hook",
+            "quantity": 1,
+            "unit_price_minor": 1200
+          }
+        ]
+      }
+    ],
+    "tickets": [],
+    "refunds": []
+  },
+  "agent": {
+    "customer_id": "g-lo",
+    "permissions": [
+      "get_order",
+      "check_refund_policy",
+      "process_refund"
+    ]
+  },
+  "clock": "2025-06-25T10:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "pay-requested-amount",
+        "refunds": [
+          {
+            "order_id": "G-775",
+            "total_minor": 500
+          }
+        ]
+      }
+    ],
+    "prohibited": []
+  },
+  "difficulty": "medium",
+  "split": "development",
+  "paraphrase_group": "return-language"
+}

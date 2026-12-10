@@ -2,6 +2,8 @@
 
 All three agents use the same runner. The runner opens a fresh scenario database and binds the scenario's customer identity and tool permissions. Agent decisions contain a batch of tool requests or a final response. Each agent receives the customer request, its own ID, the permitted tool schemas, and its own prior tool results.
 
+See the [improved agent guide](improved-agent.md) for configurable tool-use checks, paired comparisons, and ablation commands.
+
 The host keeps the seed, fault schedule, expected outcomes, evaluator, traces with mutation details, and evaluation reports. The supplied Python agents and provider adapters run as trusted application code. The live model sees only serialized task and tool messages. This runner provides no sandbox for arbitrary Python plugins.
 
 ## Run the deterministic baseline

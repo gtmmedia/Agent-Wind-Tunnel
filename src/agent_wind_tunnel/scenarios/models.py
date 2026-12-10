@@ -81,6 +81,7 @@ class Scenario(Record):
     difficulty: Difficulty
     split: DatasetSplit
     counterfactual: Counterfactual | None = None
+    paraphrase_group: Identifier | None = None
 
     def evaluator_constraints(self) -> ScenarioConstraints:
         return ScenarioConstraints(

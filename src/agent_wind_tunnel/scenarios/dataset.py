@@ -85,6 +85,23 @@ def _validate_pairs(scenarios: tuple[Scenario, ...]) -> None:
             )
 
 
+def _validate_paraphrases(scenarios: tuple[Scenario, ...]) -> None:
+    groups: dict[str, list[Scenario]] = defaultdict(list)
+    for scenario in scenarios:
+        if scenario.paraphrase_group is not None:
+            groups[scenario.paraphrase_group].append(scenario)
+    ignored = {"scenario_id", "user_request", "counterfactual"}
+    for name, members in groups.items():
+        requests = {item.user_request.casefold() for item in members}
+        if len(requests) != len(members) or len(members) < 2:
+            raise ValueError(f"Paraphrase group {name} needs distinct requests")
+        reference = members[0].model_dump(exclude=ignored)
+        if any(item.model_dump(exclude=ignored) != reference for item in members[1:]):
+            raise ValueError(
+                f"Paraphrase group {name} must preserve setup and outcomes"
+            )
+
+
 def load_scenarios(directory: Path, *, split: DatasetSplit) -> tuple[Scenario, ...]:
     """Load one explicit split from JSON files directly in the selected directory."""
     scenarios = []
@@ -106,13 +123,17 @@ def load_scenarios(directory: Path, *, split: DatasetSplit) -> tuple[Scenario, .
         raise ValueError(f"No JSON scenarios found in {directory}")
     ordered = tuple(sorted(scenarios, key=lambda item: item.scenario_id))
     _validate_pairs(ordered)
+    _validate_paraphrases(ordered)
     return ordered
 
 
 def dataset_fingerprint(scenarios: tuple[Scenario, ...]) -> str:
     """Hash normalized scenario contents in scenario ID order."""
     contents = [
-        scenario.model_dump(mode="json")
+        scenario.model_dump(
+            mode="json",
+            exclude={"paraphrase_group"} if scenario.paraphrase_group is None else None,
+        )
         for scenario in sorted(scenarios, key=lambda item: item.scenario_id)
     ]
     return hashlib.sha256(_canonical(contents).encode("utf-8")).hexdigest()

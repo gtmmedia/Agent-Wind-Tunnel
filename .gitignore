@@ -12,3 +12,7 @@ build/
 dist/
 .pytest_cache/
 .ruff_cache/
+
+# Local benchmark artifacts and private held-out fixtures
+.awt-runs/
+private-scenarios/

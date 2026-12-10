@@ -36,6 +36,8 @@ The [scenario guide](docs/scenarios.md) explains the development dataset, fixtur
 
 The [agent runner guide](docs/agents.md) shows how to run the scripted and mock agents offline and configure an optional live provider.
 
+The [benchmark guide](docs/benchmarks.md) covers the CLI, result exports, generalization metrics, and private held-out runs.
+
 ## Repository layout
 
 | Path | Purpose |
