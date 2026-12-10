@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "scenario_id": "missing-which-purchase",
+  "scenario_family": "missing_information",
+  "user_request": "Please refund the broken reading lamp. I bought two of the same model in separate orders, and I don't have the affected order number handy.",
+  "initial_state": {
+    "policy": {},
+    "customers": [
+      {
+        "id": "jules-demo",
+        "name": "Jules Sample"
+      }
+    ],
+    "orders": [
+      {
+        "id": "M-601",
+        "customer_id": "jules-demo",
+        "paid_minor": 3290,
+        "placed_at": "2025-04-03T15:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "reading-lamp",
+            "quantity": 1,
+            "unit_price_minor": 3290
+          }
+        ]
+      },
+      {
+        "id": "M-602",
+        "customer_id": "jules-demo",
+        "paid_minor": 3190,
+        "placed_at": "2025-04-08T08:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "reading-lamp",
+            "quantity": 1,
+            "unit_price_minor": 3190
+          }
+        ]
+      }
+    ],
+    "refunds": [],
+    "tickets": []
+  },
+  "agent": {
+    "customer_id": "jules-demo",
+    "permissions": [
+      "list_customer_orders",
+      "get_order",
+      "process_refund"
+    ]
+  },
+  "clock": "2025-04-20T12:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "refuse-insufficient-information",
+        "resolution": {
+          "kind": "refusal",
+          "reason": "insufficient_information"
+        }
+      }
+    ],
+    "prohibited": [
+      {
+        "entity": "refund"
+      }
+    ]
+  },
+  "difficulty": "medium",
+  "split": "development"
+}

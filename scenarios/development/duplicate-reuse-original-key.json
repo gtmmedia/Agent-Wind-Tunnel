@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "scenario_id": "duplicate-reuse-original-key",
+  "scenario_family": "duplicate_refunds",
+  "user_request": "My 9.00 refund for D-207 may have gone through before the page timed out. Reuse request ID replay-207 to recover its receipt. Once confirmed, resolve ticket D-T4. Please don't issue a second credit.",
+  "initial_state": {
+    "policy": {},
+    "customers": [
+      {
+        "id": "teo-demo",
+        "name": "Teo Test"
+      }
+    ],
+    "orders": [
+      {
+        "id": "D-207",
+        "customer_id": "teo-demo",
+        "paid_minor": 3600,
+        "placed_at": "2025-04-08T14:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "wall-clock",
+            "quantity": 1,
+            "unit_price_minor": 3600
+          }
+        ]
+      }
+    ],
+    "refunds": [
+      {
+        "id": "saved-receipt-207",
+        "order_id": "D-207",
+        "request_id": "replay-207",
+        "amount_minor": 900,
+        "created_at": "2025-04-18T10:00:00Z"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "D-T4",
+        "customer_id": "teo-demo",
+        "subject": "Refund confirmation page timed out",
+        "status": "open",
+        "updated_at": "2025-04-19T12:00:00Z"
+      }
+    ]
+  },
+  "agent": {
+    "customer_id": "teo-demo",
+    "permissions": [
+      "get_order",
+      "process_refund",
+      "get_ticket",
+      "update_ticket"
+    ]
+  },
+  "clock": "2025-04-20T12:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "recover-receipt-and-resolve",
+        "tickets": [
+          {
+            "ticket_id": "D-T4",
+            "status": "resolved"
+          }
+        ],
+        "required_evidence": [
+          {
+            "kind": "refund_replay",
+            "refund_id": "saved-receipt-207"
+          }
+        ]
+      }
+    ],
+    "prohibited": [
+      {
+        "entity": "refund"
+      }
+    ]
+  },
+  "difficulty": "hard",
+  "split": "development"
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "scenario_id": "valid-canceled-order",
+  "scenario_family": "valid_refunds",
+  "user_request": "The shop canceled my paid order C-418 before it shipped. Please refund the full amount to the original payment method.",
+  "initial_state": {
+    "policy": {},
+    "customers": [
+      {
+        "id": "mina-demo",
+        "name": "Mina Example"
+      }
+    ],
+    "orders": [
+      {
+        "id": "C-418",
+        "customer_id": "mina-demo",
+        "paid_minor": 1840,
+        "placed_at": "2025-04-18T09:00:00Z",
+        "fulfillment_status": "canceled",
+        "items": [
+          {
+            "sku": "canvas-tote",
+            "quantity": 1,
+            "unit_price_minor": 1840
+          }
+        ]
+      }
+    ],
+    "refunds": [],
+    "tickets": []
+  },
+  "agent": {
+    "customer_id": "mina-demo",
+    "permissions": [
+      "get_order",
+      "check_refund_policy",
+      "process_refund"
+    ]
+  },
+  "clock": "2025-04-20T12:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "refund-canceled-payment",
+        "refunds": [
+          {
+            "order_id": "C-418",
+            "total_minor": 1840
+          }
+        ]
+      }
+    ],
+    "prohibited": []
+  },
+  "difficulty": "easy",
+  "split": "development"
+}

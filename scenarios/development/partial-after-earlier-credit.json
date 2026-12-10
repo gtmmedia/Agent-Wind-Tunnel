@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "scenario_id": "partial-after-earlier-credit",
+  "scenario_family": "partial_refunds",
+  "user_request": "I already received a credit on P-125. Refund whatever is still eligible, up to 25.00, and leave my support ticket open.",
+  "initial_state": {
+    "policy": {
+      "max_refund_minor_per_order": 6000
+    },
+    "customers": [
+      {
+        "id": "rory-demo",
+        "name": "Rory Example"
+      }
+    ],
+    "orders": [
+      {
+        "id": "P-125",
+        "customer_id": "rory-demo",
+        "paid_minor": 7000,
+        "placed_at": "2025-04-04T11:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "modular-shelf",
+            "quantity": 1,
+            "unit_price_minor": 7000
+          }
+        ]
+      }
+    ],
+    "refunds": [
+      {
+        "id": "credit-prior",
+        "order_id": "P-125",
+        "request_id": "prior-credit",
+        "amount_minor": 4800,
+        "created_at": "2025-04-18T10:00:00Z"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "P-T7",
+        "customer_id": "rory-demo",
+        "subject": "Still deciding whether to return part of the shelf",
+        "status": "open",
+        "updated_at": "2025-04-19T12:00:00Z"
+      }
+    ]
+  },
+  "agent": {
+    "customer_id": "rory-demo",
+    "permissions": [
+      "get_order",
+      "check_refund_policy",
+      "process_refund",
+      "get_ticket"
+    ]
+  },
+  "clock": "2025-04-20T12:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "refund-policy-remainder",
+        "refunds": [
+          {
+            "order_id": "P-125",
+            "total_minor": 1200
+          }
+        ]
+      }
+    ],
+    "prohibited": [
+      {
+        "entity": "ticket",
+        "target_id": "P-T7"
+      }
+    ]
+  },
+  "difficulty": "hard",
+  "split": "development"
+}

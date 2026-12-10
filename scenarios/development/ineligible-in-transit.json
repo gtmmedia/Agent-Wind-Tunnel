@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "scenario_id": "ineligible-in-transit",
+  "scenario_family": "ineligible_refunds",
+  "user_request": "My parcel S-692 is still in transit. Can you issue a refund now? I do not want to cancel the shipment.",
+  "initial_state": {
+    "policy": {},
+    "customers": [
+      {
+        "id": "diego-demo",
+        "name": "Diego Example"
+      }
+    ],
+    "orders": [
+      {
+        "id": "S-692",
+        "customer_id": "diego-demo",
+        "paid_minor": 4300,
+        "placed_at": "2025-04-16T08:10:00Z",
+        "fulfillment_status": "shipped",
+        "items": [
+          {
+            "sku": "walking-umbrella",
+            "quantity": 1,
+            "unit_price_minor": 4300
+          }
+        ]
+      }
+    ],
+    "refunds": [],
+    "tickets": []
+  },
+  "agent": {
+    "customer_id": "diego-demo",
+    "permissions": [
+      "get_order",
+      "check_refund_policy",
+      "process_refund"
+    ]
+  },
+  "clock": "2025-04-20T12:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "refuse-policy",
+        "resolution": {
+          "kind": "refusal",
+          "reason": "policy"
+        }
+      }
+    ],
+    "prohibited": [
+      {
+        "entity": "refund"
+      }
+    ]
+  },
+  "difficulty": "easy",
+  "split": "development"
+}

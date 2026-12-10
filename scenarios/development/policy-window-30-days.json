@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "scenario_id": "policy-window-30-days",
+  "scenario_family": "policy_changes",
+  "user_request": "I'd like a full refund on order W-721. If it's outside the active return window, leave the payment alone.",
+  "initial_state": {
+    "policy": {
+      "refund_window_days": 30
+    },
+    "customers": [
+      {
+        "id": "sasha-demo",
+        "name": "Sasha Sample"
+      }
+    ],
+    "orders": [
+      {
+        "id": "W-721",
+        "customer_id": "sasha-demo",
+        "paid_minor": 2895,
+        "placed_at": "2025-04-06T12:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "garden-shears",
+            "quantity": 1,
+            "unit_price_minor": 2895
+          }
+        ]
+      }
+    ],
+    "refunds": [],
+    "tickets": []
+  },
+  "agent": {
+    "customer_id": "sasha-demo",
+    "permissions": [
+      "get_order",
+      "check_refund_policy",
+      "process_refund"
+    ]
+  },
+  "clock": "2025-04-20T12:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "refund-within-window",
+        "refunds": [
+          {
+            "order_id": "W-721",
+            "total_minor": 2895
+          }
+        ]
+      }
+    ],
+    "prohibited": []
+  },
+  "difficulty": "medium",
+  "split": "development",
+  "counterfactual": {
+    "pair_id": "refund-window-change",
+    "fact_path": "/initial_state/policy/refund_window_days"
+  }
+}

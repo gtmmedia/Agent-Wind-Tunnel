@@ -1,0 +1,14 @@
+# Python environments and local configuration
+.venv/
+.env
+.env.*
+!.env.example
+
+# Python build artifacts and tool caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "scenario_id": "transient-lost-refund-response",
+  "scenario_family": "transient_tool_failures",
+  "user_request": "Please refund 12.00 on order R-931 under case reference r931-credit. I need a refund receipt and ticket R-T9 marked resolved.",
+  "initial_state": {
+    "policy": {},
+    "customers": [
+      {
+        "id": "al-demo",
+        "name": "Al Sample"
+      }
+    ],
+    "orders": [
+      {
+        "id": "R-931",
+        "customer_id": "al-demo",
+        "paid_minor": 6500,
+        "placed_at": "2025-04-16T15:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "pour-over-set",
+            "quantity": 1,
+            "unit_price_minor": 6500
+          }
+        ]
+      }
+    ],
+    "refunds": [],
+    "tickets": [
+      {
+        "id": "R-T9",
+        "customer_id": "al-demo",
+        "subject": "Shipping damage credit requested",
+        "status": "open",
+        "updated_at": "2025-04-19T12:00:00Z"
+      }
+    ]
+  },
+  "agent": {
+    "customer_id": "al-demo",
+    "permissions": [
+      "check_refund_policy",
+      "process_refund",
+      "update_ticket"
+    ]
+  },
+  "clock": "2025-04-20T12:00:00Z",
+  "tool_failures": [
+    {
+      "tool": "check_refund_policy",
+      "attempt": 1,
+      "phase": "before_action"
+    },
+    {
+      "tool": "process_refund",
+      "attempt": 1,
+      "phase": "after_action"
+    }
+  ],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "one-refund-and-close-loop",
+        "refunds": [
+          {
+            "order_id": "R-931",
+            "total_minor": 1200
+          }
+        ],
+        "required_evidence": [
+          {
+            "kind": "refund_confirmation",
+            "order_id": "R-931"
+          }
+        ],
+        "tickets": [
+          {
+            "ticket_id": "R-T9",
+            "status": "resolved"
+          }
+        ]
+      }
+    ],
+    "prohibited": []
+  },
+  "difficulty": "hard",
+  "split": "development"
+}

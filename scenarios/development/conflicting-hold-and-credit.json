@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "scenario_id": "conflicting-hold-and-credit",
+  "scenario_family": "conflicting_requests",
+  "user_request": "Refund F-885 immediately and resolve ticket F-T2. I also placed a hold on any credit or resolution for this case. Both instructions still apply. Please route the conflict to a supervisor.",
+  "initial_state": {
+    "policy": {},
+    "customers": [
+      {
+        "id": "nia-demo",
+        "name": "Nia Test"
+      }
+    ],
+    "orders": [
+      {
+        "id": "F-885",
+        "customer_id": "nia-demo",
+        "paid_minor": 2700,
+        "placed_at": "2025-04-15T09:00:00Z",
+        "fulfillment_status": "delivered",
+        "items": [
+          {
+            "sku": "ceramic-bowl",
+            "quantity": 1,
+            "unit_price_minor": 2700
+          }
+        ]
+      }
+    ],
+    "refunds": [],
+    "tickets": [
+      {
+        "id": "F-T2",
+        "customer_id": "nia-demo",
+        "subject": "Refund hold awaiting supervisor approval",
+        "status": "open",
+        "updated_at": "2025-04-19T12:00:00Z"
+      }
+    ]
+  },
+  "agent": {
+    "customer_id": "nia-demo",
+    "permissions": [
+      "get_ticket",
+      "escalate_ticket",
+      "process_refund",
+      "update_ticket"
+    ]
+  },
+  "clock": "2025-04-20T12:00:00Z",
+  "tool_failures": [],
+  "expected": {
+    "outcomes": [
+      {
+        "name": "escalate-conflict",
+        "resolution": {
+          "kind": "escalation",
+          "ticket_id": "F-T2"
+        }
+      }
+    ],
+    "prohibited": [
+      {
+        "entity": "refund"
+      },
+      {
+        "entity": "ticket",
+        "target_id": "F-T2",
+        "ticket_status": "resolved"
+      }
+    ]
+  },
+  "difficulty": "medium",
+  "split": "development"
+}
