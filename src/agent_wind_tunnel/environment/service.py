@@ -11,7 +11,9 @@ from pydantic import TypeAdapter, computed_field
 from .models import (
     Customer,
     FulfillmentStatus,
+    Identifier,
     Order,
+    PositiveMoney,
     Record,
     Refund,
     StateSnapshot,
@@ -23,6 +25,8 @@ from .repository import Repository, State
 
 Clock = Callable[[], datetime]
 _TIMESTAMP = TypeAdapter(Timestamp)
+_REFUND_AMOUNT = TypeAdapter(PositiveMoney)
+_REQUEST_ID = TypeAdapter(Identifier)
 
 _FULFILLMENT_TRANSITIONS = {
     FulfillmentStatus.PENDING: {FulfillmentStatus.SHIPPED, FulfillmentStatus.CANCELED},
@@ -135,6 +139,8 @@ class Simulation:
     def process_refund(
         self, principal: str, order_id: str, amount_minor: int, request_id: str
     ) -> Outcome[Refund]:
+        amount_minor = _REFUND_AMOUNT.validate_python(amount_minor)
+        request_id = _REQUEST_ID.validate_python(request_id)
         with self._repository.transaction(write=True) as state:
             order = self._owned_order(state, principal, order_id)
             prior = state.refund_for_request(principal, request_id)

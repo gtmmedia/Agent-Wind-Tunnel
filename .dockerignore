@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!src/agent_wind_tunnel/
+!src/agent_wind_tunnel/**
+src/**/__pycache__/
+src/**/*.pyc
+!scenarios/
+!scenarios/development/
+!scenarios/development/*.json
+!scenarios/generalization/
+!scenarios/generalization/*.json
+!scenarios/mock-plans.json

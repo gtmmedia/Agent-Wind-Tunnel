@@ -2,6 +2,7 @@
 
 import json
 import os
+from http.client import HTTPException
 from math import isfinite
 from typing import Annotated, Literal, Protocol
 from urllib.error import URLError
@@ -82,10 +83,18 @@ def _finite_float(value: str) -> float:
     return number
 
 
+def _unique_object(pairs: list[tuple[str, JsonValue]]) -> dict[str, JsonValue]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("JSON object contains duplicate fields")
+    return result
+
+
 def _arguments(raw: str) -> JsonValue:
     try:
         return json.loads(
-            raw, parse_constant=_invalid_constant, parse_float=_finite_float
+            raw, parse_constant=_invalid_constant, parse_float=_finite_float,
+            object_pairs_hook=_unique_object,
         )
     except ValueError, RecursionError:
         # The tool validator rejects this string as a non-object argument.
@@ -268,7 +277,7 @@ class HTTPChatProvider:
             if isinstance(error.reason, TimeoutError):
                 raise TimeoutError("Provider request timed out") from error
             raise ProviderError("Provider HTTP request failed") from error
-        except OSError as error:
+        except (OSError, HTTPException) as error:
             raise ProviderError("Provider transport failed") from error
         if len(data) > 1_048_576:
             raise ProviderError("Provider response exceeded the size limit")

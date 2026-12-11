@@ -63,6 +63,19 @@ CREATE TABLE policy (
 ) STRICT;
 """
 
+_REFUND_CAP = """
+CREATE TRIGGER refunds_within_payment BEFORE INSERT ON refunds
+WHEN NEW.amount_minor > (
+    SELECT paid_minor - COALESCE(
+        (SELECT SUM(amount_minor) FROM refunds WHERE order_id = NEW.order_id), 0
+    )
+    FROM orders WHERE id = NEW.order_id
+)
+BEGIN
+    SELECT RAISE(ABORT, 'Refund exceeds the remaining payment');
+END
+"""
+
 
 class SQLiteState:
     def __init__(self, db: sqlite3.Connection) -> None:
@@ -251,6 +264,7 @@ class SQLiteRepository:
                 for statement in _SCHEMA.split(";"):
                     if statement.strip():
                         state._db.execute(statement)
+                state._db.execute(_REFUND_CAP)
                 state.replace_seed(seed)
         except BaseException:
             self.path.unlink()

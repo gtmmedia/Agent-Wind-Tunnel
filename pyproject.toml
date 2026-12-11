@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=80"]
+requires = ["setuptools==82.0.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -26,6 +26,9 @@ agent-wind-tunnel-health = "agent_wind_tunnel.api.health:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
+
+[tool.uv]
+required-version = "==0.11.8"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

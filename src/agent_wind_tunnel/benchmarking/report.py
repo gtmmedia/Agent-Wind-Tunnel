@@ -182,7 +182,10 @@ def _groups(
     report = []
     for (kind, name), ids in sorted(grouped.items()):
         rows = [results[case_id] for case_id in ids if case_id in results]
-        available = len(rows) == sizes[kind, name] and all(row.result for row in rows)
+        available = len(rows) == sizes[kind, name] and all(
+            row.result is not None and row.result.termination == Termination.FINISHED
+            for row in rows
+        )
         if not available:
             report.append(VariantGroup(kind=kind, group=name, available=False))
             continue

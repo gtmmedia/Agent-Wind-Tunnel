@@ -4,6 +4,8 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Literal
 
+from pydantic import model_validator
+
 from ..environment.models import Record, Timestamp
 from ..evaluation.models import TokenPricing
 from ..scenarios.audit import SplitAudit
@@ -70,6 +72,12 @@ class CaseResult(Record):
     result: AgentRunResult | None = None
     infrastructure_error: str | None = None
 
+    @model_validator(mode="after")
+    def validate_outcome(self) -> CaseResult:
+        if (self.result is None) == (self.infrastructure_error is None):
+            raise ValueError("A case must have either a result or an infrastructure error")
+        return self
+
     @property
     def successful(self) -> bool:
         return bool(
@@ -112,3 +120,13 @@ class BenchmarkRun(Record):
     manifest: Manifest
     results: tuple[CaseResult, ...] = ()
     contamination: tuple[ContaminationNote, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_cases(self) -> BenchmarkRun:
+        planned = {case.scenario_id for case in self.manifest.cases}
+        recorded = {case.scenario_id for case in self.results}
+        if not planned or len(planned) != len(self.manifest.cases):
+            raise ValueError("Benchmark manifest needs unique planned case IDs")
+        if len(recorded) != len(self.results) or not recorded <= planned:
+            raise ValueError("Benchmark results must match unique planned case IDs")
+        return self

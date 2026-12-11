@@ -1,21 +1,45 @@
 """Select isolated cases and checkpoint each completed result."""
 
 import hashlib
+import logging
 import os
 import random
 import subprocess
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from ..agents.contracts import Agent
 from ..evaluation.models import TokenPricing
+from ..operational_logging import event
 from ..scenarios import Scenario, dataset_fingerprint
 from ..scenarios.audit import SplitAudit
 from .records import AgentName, BenchmarkRun, Case, CaseResult, Manifest, ModelConfig
 from .runner import RunLimits, run_agent
+
+
+@contextmanager
+def checkpoint_writer(path: Path) -> Iterator[None]:
+    """Reserve the checkpoint writer until the operation or process exits."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = path.with_suffix(path.suffix + ".lock")
+    with lock.open("a+b") as handle:
+        handle.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise ValueError("Another process is writing this checkpoint") from error
+        yield
 
 
 def write_atomic(path: Path, content: str) -> None:
@@ -143,23 +167,48 @@ def execute(
     *,
     resume: bool = False,
     retry_infrastructure: bool = False,
+    stop_requested: Callable[[], bool] | None = None,
 ) -> BenchmarkRun:
     if dataset_fingerprint(scenarios) != manifest.dataset_sha256:
         raise ValueError("Scenario dataset does not match the run manifest")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if resume:
-        run = load_run(path)
-        if run.manifest != manifest:
-            raise ValueError("Resume configuration differs from the checkpoint")
-    else:
-        run = BenchmarkRun(started_at=datetime.now(UTC), manifest=manifest)
-        # Exclusive creation reserves the run path and refuses accidental overwrite.
-        with path.open("x", encoding="utf-8") as handle:
-            handle.write(run.model_dump_json(exclude_computed_fields=True))
+    with checkpoint_writer(path):
+        if resume:
+            run = load_run(path)
+            if run.manifest != manifest:
+                raise ValueError("Resume configuration differs from the checkpoint")
+        else:
+            if path.exists():
+                raise FileExistsError("Benchmark checkpoint already exists")
+            run = BenchmarkRun(started_at=datetime.now(UTC), manifest=manifest)
+            save_run(path, run)
+        event("benchmark_started", agent=manifest.agent, split=manifest.split,
+              scheduled=len(manifest.cases), resume=resume)
+        result = _run_cases(
+            path, run, scenarios, create_agent,
+            retry_infrastructure=retry_infrastructure, stop_requested=stop_requested,
+        )
+        event("benchmark_checkpointed", agent=manifest.agent, split=manifest.split,
+              completed=len(result.results), scheduled=len(manifest.cases))
+        return result
+
+
+def _run_cases(
+    path: Path,
+    run: BenchmarkRun,
+    scenarios: tuple[Scenario, ...],
+    create_agent: Callable[[Scenario, int], Agent],
+    *,
+    retry_infrastructure: bool,
+    stop_requested: Callable[[], bool] | None,
+) -> BenchmarkRun:
+    manifest = run.manifest
 
     by_id = {case.scenario_id: case for case in scenarios}
     completed = {row.scenario_id: row for row in run.results}
-    for case in manifest.cases:
+    for index, case in enumerate(manifest.cases, 1):
+        if stop_requested is not None and stop_requested():
+            event("benchmark_stop_requested", completed=len(completed))
+            break
         previous = completed.get(case.scenario_id)
         if previous is not None and (
             previous.result is not None or not retry_infrastructure
@@ -179,6 +228,8 @@ def execute(
             row = CaseResult(
                 scenario_id=case.scenario_id, infrastructure_error=type(error).__name__
             )
+            event("benchmark_case_infrastructure_error", level=logging.WARNING,
+                  case_number=index, error_type=type(error).__name__)
         completed[case.scenario_id] = row
         run = run.model_copy(
             update={
@@ -190,4 +241,6 @@ def execute(
             }
         )
         save_run(path, run)
+        event("benchmark_case_finished", case_number=index, success=row.successful,
+              category=row.failure_category or "success")
     return run
